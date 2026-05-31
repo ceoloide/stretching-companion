@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Stretching Companion</title>
+  <meta name="description" content="A premium Material 3 Stretching Companion PWA to manage, customize, and time your flexibility routines offline.">
   
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -267,13 +268,23 @@
     function App() {
       // Configuration & Persistence
       const [currentRoutine, setCurrentRoutine] = useState(() => {
-        const saved = localStorage.getItem('stretching_routine_active');
-        return saved ? JSON.parse(saved) : { ...DEFAULT_ROUTINE };
+        try {
+          const saved = localStorage.getItem('stretching_routine_active');
+          return saved ? JSON.parse(saved) : { ...DEFAULT_ROUTINE };
+        } catch (e) {
+          console.warn("Could not read stretching_routine_active from localStorage:", e);
+          return { ...DEFAULT_ROUTINE };
+        }
       });
 
       const [library, setLibrary] = useState(() => {
-        const saved = localStorage.getItem('stretching_routine_library');
-        return saved ? JSON.parse(saved) : [];
+        try {
+          const saved = localStorage.getItem('stretching_routine_library');
+          return saved ? JSON.parse(saved) : [];
+        } catch (e) {
+          console.warn("Could not read stretching_routine_library from localStorage:", e);
+          return [];
+        }
       });
 
       // Persisted Collapsed States of Supersets
@@ -294,12 +305,17 @@
 
       // Check if routine changes aren't persisted
       const [isUnsaved, setIsUnsaved] = useState(() => {
-        const savedActive = localStorage.getItem('stretching_routine_active');
-        const savedLib = localStorage.getItem('stretching_routine_library');
-        if (!savedActive || !savedLib) return true;
-        const active = JSON.parse(savedActive);
-        const lib = JSON.parse(savedLib);
-        return !lib.some(item => item.name === active.name);
+        try {
+          const savedActive = localStorage.getItem('stretching_routine_active');
+          const savedLib = localStorage.getItem('stretching_routine_library');
+          if (!savedActive || !savedLib) return true;
+          const active = JSON.parse(savedActive);
+          const lib = JSON.parse(savedLib);
+          return !lib.some(item => item.name === active.name);
+        } catch (e) {
+          console.warn("Could not read from localStorage during unsaved state initialization:", e);
+          return true;
+        }
       });
 
       // Playback engine states
@@ -319,6 +335,24 @@
         }
       }, [toastMessage]);
 
+      // Global one-time passive interaction handler to unlock mobile AudioContext
+      useEffect(() => {
+        const handleUnlock = () => {
+          unlockAudio();
+          // once context is running, clean up listeners
+          if (globalAudioCtx && globalAudioCtx.state === 'running') {
+            window.removeEventListener('click', handleUnlock);
+            window.removeEventListener('touchstart', handleUnlock);
+          }
+        };
+        window.addEventListener('click', handleUnlock);
+        window.addEventListener('touchstart', handleUnlock);
+        return () => {
+          window.removeEventListener('click', handleUnlock);
+          window.removeEventListener('touchstart', handleUnlock);
+        };
+      }, []);
+
       const triggerToast = (msg) => {
         setToastMessage(msg);
       };
@@ -326,7 +360,11 @@
       // Save routine to Active Cache & track changes
       const updateRoutine = (newRoutine) => {
         setCurrentRoutine(newRoutine);
-        localStorage.setItem('stretching_routine_active', JSON.stringify(newRoutine));
+        try {
+          localStorage.setItem('stretching_routine_active', JSON.stringify(newRoutine));
+        } catch (e) {
+          console.warn("Could not save stretching_routine_active to localStorage:", e);
+        }
         setIsUnsaved(true);
       };
 
@@ -334,7 +372,11 @@
       const toggleCollapse = (ssId) => {
         setCollapsedSupersets((prev) => {
           const updated = { ...prev, [ssId]: !prev[ssId] };
-          localStorage.setItem('stretching_collapsed_supersets', JSON.stringify(updated));
+          try {
+            localStorage.setItem('stretching_collapsed_supersets', JSON.stringify(updated));
+          } catch (e) {
+            console.warn("Could not save stretching_collapsed_supersets to localStorage:", e);
+          }
           return updated;
         });
       };
@@ -385,7 +427,11 @@
           return item;
         });
         setLibrary(updatedLibrary);
-        localStorage.setItem('stretching_routine_library', JSON.stringify(updatedLibrary));
+        try {
+          localStorage.setItem('stretching_routine_library', JSON.stringify(updatedLibrary));
+        } catch (e) {
+          console.warn("Could not save stretching_routine_library to localStorage:", e);
+        }
         setIsUnsaved(false);
         triggerToast("💾 Configuration updated!");
       };
@@ -407,9 +453,17 @@
         const updatedRoutine = { ...currentRoutine, name: trimName };
         const updatedLibrary = [...library, { name: trimName, routine: updatedRoutine }];
         setLibrary(updatedLibrary);
-        localStorage.setItem('stretching_routine_library', JSON.stringify(updatedLibrary));
+        try {
+          localStorage.setItem('stretching_routine_library', JSON.stringify(updatedLibrary));
+        } catch (e) {
+          console.warn("Could not save stretching_routine_library to localStorage:", e);
+        }
         setCurrentRoutine(updatedRoutine);
-        localStorage.setItem('stretching_routine_active', JSON.stringify(updatedRoutine));
+        try {
+          localStorage.setItem('stretching_routine_active', JSON.stringify(updatedRoutine));
+        } catch (e) {
+          console.warn("Could not save stretching_routine_active to localStorage:", e);
+        }
 
         setIsUnsaved(false);
         setShowNamingModal(false);
@@ -419,7 +473,11 @@
       const loadConfiguration = (conf) => {
         unlockAudio();
         setCurrentRoutine(JSON.parse(JSON.stringify(conf.routine)));
-        localStorage.setItem('stretching_routine_active', JSON.stringify(conf.routine));
+        try {
+          localStorage.setItem('stretching_routine_active', JSON.stringify(conf.routine));
+        } catch (e) {
+          console.warn("Could not save stretching_routine_active to localStorage:", e);
+        }
         setIsUnsaved(false);
         setShowLibraryModal(false);
         triggerToast(`📂 Loaded: ${conf.name}`);
@@ -429,7 +487,11 @@
         e.stopPropagation();
         const updated = library.filter(item => item.name !== name);
         setLibrary(updated);
-        localStorage.setItem('stretching_routine_library', JSON.stringify(updated));
+        try {
+          localStorage.setItem('stretching_routine_library', JSON.stringify(updated));
+        } catch (e) {
+          console.warn("Could not save stretching_routine_library to localStorage:", e);
+        }
         
         if (currentRoutine.name === name) {
           setIsUnsaved(true);
@@ -554,41 +616,39 @@
 
       // Timer Effect Engine - Guaranteed to trigger chimes on every transition end
       useEffect(() => {
-        let interval = null;
-        if (isPlaying && activeSupersetIndex !== null && compiledSteps.length > 0) {
-          interval = setInterval(() => {
-            setTimeLeft((prev) => {
-              if (prev <= 1) {
-                // Timer finished! Always play the chime
-                playChirp('chirp');
+        if (!isPlaying || activeSupersetIndex === null || compiledSteps.length === 0) return;
 
-                if (activeStepIndex < compiledSteps.length - 1) {
-                  const nextIndex = activeStepIndex + 1;
-                  setActiveStepIndex(nextIndex);
-                  return compiledSteps[nextIndex].duration;
-                } else {
-                  // Entire superset sequence completed
-                  setIsPlaying(false);
-                  setTimeout(() => {
-                    playChirp('victory');
-                  }, 200);
-                  triggerToast("🎉 Superset Completed!");
-                  releaseWakeLock();
-                  return 0;
-                }
-              }
-              // Warning clicks during the final countdown seconds of a step
-              if (prev <= 4) {
-                playChirp('tick');
-              }
-              return prev - 1;
-            });
-          }, 1000);
-        } else {
-          clearInterval(interval);
+        if (timeLeft === 0) {
+          // Timer finished! Always play the chime
+          playChirp('chirp');
+
+          if (activeStepIndex < compiledSteps.length - 1) {
+            const nextIndex = activeStepIndex + 1;
+            setActiveStepIndex(nextIndex);
+            setTimeLeft(compiledSteps[nextIndex].duration);
+          } else {
+            // Entire superset sequence completed
+            setIsPlaying(false);
+            setTimeout(() => {
+              playChirp('victory');
+            }, 200);
+            triggerToast("🎉 Superset Completed!");
+            releaseWakeLock();
+          }
+          return;
         }
-        return () => clearInterval(interval);
-      }, [isPlaying, activeStepIndex, compiledSteps, activeSupersetIndex]);
+
+        // Warning clicks during the final countdown seconds of a step (at 3s, 2s, 1s left)
+        if (timeLeft <= 4 && timeLeft > 1) {
+          playChirp('tick');
+        }
+
+        const timer = setTimeout(() => {
+          setTimeLeft(timeLeft - 1);
+        }, 1000);
+
+        return () => clearTimeout(timer);
+      }, [isPlaying, timeLeft, activeStepIndex, compiledSteps, activeSupersetIndex]);
 
       const requestWakeLock = async () => {
         try {
@@ -768,6 +828,7 @@
                 onClick={() => { unlockAudio(); setShowLibraryModal(true); }}
                 className="w-12 h-12 flex items-center justify-center rounded-2xl bg-m3-surfaceContainerHigh active-scale hover:bg-m3-primaryContainer transition"
                 title="Routine Library"
+                aria-label="Routine Library"
               >
                 <svg className="w-6 h-6 text-m3-onPrimaryContainer" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
@@ -815,6 +876,7 @@
                           disabled={ssIndex === 0}
                           className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-m3-outline/10 disabled:opacity-30 text-slate-600 active-scale"
                           title="Move Superset Up"
+                          aria-label="Move Superset Up"
                         >
                           ▲
                         </button>
@@ -825,6 +887,7 @@
                           disabled={ssIndex === currentRoutine.supersets.length - 1}
                           className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-m3-outline/10 disabled:opacity-30 text-slate-600 active-scale"
                           title="Move Superset Down"
+                          aria-label="Move Superset Down"
                         >
                           ▼
                         </button>
@@ -834,6 +897,7 @@
                           onClick={() => toggleCollapse(ss.id)}
                           className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-m3-outline/10 text-m3-primary active-scale transition-colors hover:bg-m3-primaryContainer/35"
                           title={isCollapsed ? "Expand Superset" : "Collapse Superset"}
+                          aria-label={isCollapsed ? "Expand Superset" : "Collapse Superset"}
                         >
                           {isCollapsed ? (
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
@@ -851,6 +915,7 @@
                           onClick={() => deleteSuperset(ssIndex)}
                           className="w-10 h-10 flex items-center justify-center rounded-xl bg-m3-errorContainer hover:bg-red-200 text-m3-error active-scale border border-red-200/50"
                           title="Delete Superset"
+                          aria-label="Delete Superset"
                         >
                           ✕
                         </button>
@@ -970,6 +1035,8 @@
                                   onClick={() => moveSet(ssIndex, setIdx, -1)}
                                   disabled={setIdx === 0}
                                   className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-m3-outline/10 disabled:opacity-30 text-xs text-slate-600 active-scale"
+                                  title="Move Exercise Up"
+                                  aria-label="Move Exercise Up"
                                 >
                                   ▲
                                 </button>
@@ -977,12 +1044,16 @@
                                   onClick={() => moveSet(ssIndex, setIdx, 1)}
                                   disabled={setIdx === ss.sets.length - 1}
                                   className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-m3-outline/10 disabled:opacity-30 text-xs text-slate-600 active-scale"
+                                  title="Move Exercise Down"
+                                  aria-label="Move Exercise Down"
                                 >
                                   ▼
                                 </button>
                                 <button 
                                   onClick={() => deleteSetFromSuperset(ssIndex, setIdx)}
                                   className="w-10 h-10 flex items-center justify-center rounded-xl bg-m3-errorContainer text-m3-error text-xs border border-red-100"
+                                  title="Delete Exercise"
+                                  aria-label="Delete Exercise"
                                 >
                                   ✕
                                 </button>
@@ -1132,6 +1203,8 @@
                 <button 
                   onClick={stopAndClosePlayback}
                   className="w-12 h-12 rounded-full bg-m3-surfaceContainer hover:bg-m3-surfaceContainerHigh flex items-center justify-center text-slate-500 active-scale"
+                  title="Close Workout Session"
+                  aria-label="Close Workout Session"
                 >
                   ✕
                 </button>
@@ -1248,6 +1321,8 @@
                     }}
                     disabled={activeStepIndex === 0}
                     className="w-16 h-16 rounded-2xl bg-m3-surface border border-m3-outline/10 text-m3-onPrimaryContainer disabled:opacity-30 active-scale flex items-center justify-center transition"
+                    title="Previous Step"
+                    aria-label="Previous Step"
                   >
                     <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -1262,6 +1337,8 @@
                       else releaseWakeLock();
                     }}
                     className={`flex-1 h-18 rounded-3xl flex items-center justify-center gap-2.5 font-extrabold text-base transition-all active-scale ${isPlaying ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-lg shadow-amber-100' : 'bg-m3-primary hover:bg-m3-primary/95 text-white shadow-lg shadow-m3-primary/20'}`}
+                    title={isPlaying ? "Pause Workout Session" : "Resume Workout Session"}
+                    aria-label={isPlaying ? "Pause Workout Session" : "Resume Workout Session"}
                   >
                     {isPlaying ? (
                       <>
@@ -1296,6 +1373,8 @@
                       }
                     }}
                     className="w-16 h-16 rounded-2xl bg-m3-surface border border-m3-outline/10 text-m3-onPrimaryContainer active-scale flex items-center justify-center transition"
+                    title="Skip Step"
+                    aria-label="Skip Step"
                   >
                     <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
@@ -1342,6 +1421,8 @@
                   <button 
                     onClick={() => setShowLibraryModal(false)}
                     className="w-10 h-10 rounded-full bg-m3-surface hover:bg-m3-surfaceContainer flex items-center justify-center text-slate-500 active-scale"
+                    title="Close Saved Configurations"
+                    aria-label="Close Saved Configurations"
                   >
                     ✕
                   </button>
@@ -1356,11 +1437,11 @@
                       <p className="text-xs text-slate-500 max-w-xs mx-auto">Click "Save" on the main home screen to start customising your routine configurations.</p>
                     </div>
                   ) : (
-                    library.map((item, idx) => {
+                    library.map((item) => {
                       const isCurrent = item.name === currentRoutine.name;
                       return (
                         <div 
-                          key={idx}
+                          key={item.name}
                           onClick={() => loadConfiguration(item)}
                           className={`p-4.5 rounded-3xl border transition-all cursor-pointer active-scale flex items-center justify-between ${isCurrent ? 'bg-m3-primaryContainer/60 border-m3-primary/30 shadow-sm' : 'bg-white border-m3-outline/10 hover:border-slate-300'}`}
                         >
@@ -1378,6 +1459,8 @@
                             <button
                               onClick={(e) => deleteConfiguration(item.name, e)}
                               className="w-10 h-10 rounded-xl bg-m3-errorContainer hover:bg-red-200 text-m3-error flex items-center justify-center border border-red-100 animate-none"
+                              title="Delete Saved Configuration"
+                              aria-label="Delete Saved Configuration"
                             >
                               ✕
                             </button>
