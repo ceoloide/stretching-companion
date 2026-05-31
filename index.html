@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Stretching Companion</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            m3: {
+              background: '#fcf8ff', // M3 Light Surface
+              surface: '#f7f2fa',    // M3 Light Surface Variant
+              surfaceContainer: '#f3edf7', // Container level 1
+              surfaceContainerHigh: '#ece6f0', // Container level 2
+              primary: '#6750A4',    // M3 Violet Primary
+              primaryContainer: '#eaddff', // Violet Container Accent
+              onPrimaryContainer: '#21005d', // Deep Violet Text
+              secondaryContainer: '#e8def8', // Pastel Accent Secondary
+              onSecondaryContainer: '#1d192b',
+              error: '#ba1a1a',
+              errorContainer: '#ffdad6',
+              onErrorContainer: '#410002',
+              outline: '#79747e'
+            }
+          },
+          borderRadius: {
+            '4xl': '2rem',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React & Babel CDNs -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Inline PWA Manifest -->
+  <link rel="manifest" href='data:application/json,{"name":"Stretching Companion","short_name":"StretchComp","start_url":".","display":"standalone","background_color":"#fcf8ff","theme_color":"#6750A4","orientation":"portrait","icons":[{"src":"data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22><rect width=%22512%22 height=%22512%22 rx=%22120%22 fill=%22%236750A4%22/><path d=%22M256 110a45 45 0 1 1 0-90 45 45 0 0 1 0 90zm-45 350v40c0 20 30 20 30 0v-40h30v40c0 20 30 20 30 0v-40a30 30 0 0 0-30-30h-30a30 30 0 0 0-30 30zm90-220c15-20 45-20 60 0s5 50-20 70l-35 25v50c0 20-30 20-30 0v-70c0-10 5-20 15-25l30-20c10-8 10-25 0-33s-25-5-33 10l-30 50c-12 20-40 25-55 10l-30-25v80c0 20-30 20-30 0v-105c0-15 10-28 25-33l60-25c25-10 55-2 68 22l15 30z%22 fill=%22%23ffffff%22/></svg>","sizes":"512x512","type":"image/svg+xml"}]}' />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #fcf8ff;
+      color: #1d192b;
+      overscroll-behavior-y: contain;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(103, 80, 164, 0.15);
+      border-radius: 9999px;
+    }
+    /* Material Design Ripple/Bounce feedback on interaction */
+    .active-scale:active {
+      transform: scale(0.95);
+    }
+    /* Custom switch styling */
+    .switch-track {
+      width: 52px;
+      height: 32px;
+      border-radius: 9999px;
+      transition: background-color 0.2s ease-in-out;
+    }
+    .switch-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col selection:bg-m3-primaryContainer selection:text-m3-onPrimaryContainer">
+
+  <div id="root" class="h-full w-full"></div>
+
+  <!-- React Code Block -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // Default Initial Configuration - Clean defaults
+    const DEFAULT_ROUTINE = {
+      name: "Routine 1",
+      supersets: [
+        {
+          id: "ss-1",
+          name: "Superset 1",
+          setupTimer: 15,
+          sets: [
+            {
+              id: "set-1-1",
+              name: "Exercise 1",
+              description: "Sit on floor, extend legs forward, hinge from hips and reach for your toes.",
+              showName: false,         
+              showDescription: false,  
+              setupTimer: 5,
+              holdTimer: 30,
+              repetitions: 3,
+              bothSides: false         
+            },
+            {
+              id: "set-1-2",
+              name: "Exercise 2",
+              description: "Stand straight, lift left leg behind you, catch your ankle and pull close to glutes.",
+              showName: false,         
+              showDescription: false,  
+              setupTimer: 5,
+              holdTimer: 30,
+              repetitions: 3,
+              bothSides: false         
+            }
+          ]
+        },
+        {
+          id: "ss-2",
+          name: "Superset 2",
+          setupTimer: 15,
+          sets: [
+            {
+              id: "set-2-1",
+              name: "Exercise 3",
+              description: "Interlace fingers behind your lower back, lift arms up slightly and open chest.",
+              showName: false,         
+              showDescription: false,  
+              setupTimer: 5,
+              holdTimer: 30,
+              repetitions: 3,
+              bothSides: false         
+            }
+          ]
+        }
+      ]
+    };
+
+    // Helper: Build default single superset
+    const createNewSuperset = (index) => ({
+      id: `ss-${Date.now()}-${index}`,
+      name: `Superset ${index}`,
+      setupTimer: 15,
+      sets: [
+        {
+          id: `set-${Date.now()}-1`,
+          name: "Exercise 1",
+          description: "Stretching sequence description goes here.",
+          showName: false,
+          showDescription: false,
+          setupTimer: 5,
+          holdTimer: 30,
+          repetitions: 3,
+          bothSides: false
+        }
+      ]
+    });
+
+    // Helper: Build default single set
+    const createNewSet = (index) => ({
+      id: `set-${Date.now()}-${index}`,
+      name: `Exercise ${index}`,
+      description: "Description of the stretch.",
+      showName: false,
+      showDescription: false,
+      setupTimer: 5,
+      holdTimer: 30,
+      repetitions: 3,
+      bothSides: false
+    });
+
+    // Persistent global audio context pointer to prevent garbage collection and browser muting
+    let globalAudioCtx = null;
+
+    // Explicit Audio Unlock routine triggered on any user tap
+    const unlockAudio = () => {
+      try {
+        if (!globalAudioCtx) {
+          globalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (globalAudioCtx.state === 'suspended') {
+          globalAudioCtx.resume();
+        }
+      } catch (e) {
+        console.warn("Could not proactively initialize/resume AudioContext:", e);
+      }
+    };
+
+    // Native Web Audio Synthesis for absolute offline stability
+    const playChirp = (type = 'chirp') => {
+      try {
+        unlockAudio();
+        if (!globalAudioCtx) return;
+        
+        const ctx = globalAudioCtx;
+        const now = ctx.currentTime;
+
+        if (type === 'tick') {
+          // Precise high-frequency organic metronome click
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(1200, now);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } else if (type === 'chirp') {
+          // Expressive double-tone bright bell chime
+          const playTone = (freq, startOffset, duration) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + startOffset);
+            gain.gain.setValueAtTime(0.12, now + startOffset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+            osc.start(now + startOffset);
+            osc.stop(now + startOffset + duration);
+          };
+          // Ding-ding harmonic pair
+          playTone(880, 0, 0.3);       // A5
+          playTone(1174.66, 0.08, 0.4); // D6
+        } else if (type === 'victory') {
+          // Harmonious Material arpeggio chord
+          const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51]; // C5, E5, G5, C6, E6
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + (idx * 0.08));
+            gain.gain.setValueAtTime(0.08, now + (idx * 0.08));
+            gain.gain.exponentialRampToValueAtTime(0.001, now + (idx * 0.08) + 0.6);
+            osc.start(now + (idx * 0.08));
+            osc.stop(now + (idx * 0.08) + 0.6);
+          });
+        }
+      } catch (e) {
+        console.warn("AudioContext playback blocked or uninitialized: ", e);
+      }
+    };
+
+    function App() {
+      // Configuration & Persistence
+      const [currentRoutine, setCurrentRoutine] = useState(() => {
+        const saved = localStorage.getItem('stretching_routine_active');
+        return saved ? JSON.parse(saved) : { ...DEFAULT_ROUTINE };
+      });
+
+      const [library, setLibrary] = useState(() => {
+        const saved = localStorage.getItem('stretching_routine_library');
+        return saved ? JSON.parse(saved) : [];
+      });
+
+      // Persisted Collapsed States of Supersets
+      const [collapsedSupersets, setCollapsedSupersets] = useState(() => {
+        try {
+          const saved = localStorage.getItem('stretching_collapsed_supersets');
+          return saved ? JSON.parse(saved) : {};
+        } catch (e) {
+          return {};
+        }
+      });
+
+      // App UI States
+      const [showLibraryModal, setShowLibraryModal] = useState(false);
+      const [showNamingModal, setShowNamingModal] = useState(false);
+      const [namingModalName, setNamingModalName] = useState("");
+      const [toastMessage, setToastMessage] = useState(null);
+
+      // Check if routine changes aren't persisted
+      const [isUnsaved, setIsUnsaved] = useState(() => {
+        const savedActive = localStorage.getItem('stretching_routine_active');
+        const savedLib = localStorage.getItem('stretching_routine_library');
+        if (!savedActive || !savedLib) return true;
+        const active = JSON.parse(savedActive);
+        const lib = JSON.parse(savedLib);
+        return !lib.some(item => item.name === active.name);
+      });
+
+      // Playback engine states
+      const [activeSupersetIndex, setActiveSupersetIndex] = useState(null);
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [activeStepIndex, setActiveStepIndex] = useState(0);
+      const [timeLeft, setTimeLeft] = useState(0);
+
+      // Wake lock reference
+      const wakeLockRef = useRef(null);
+
+      // Toasts auto-dismiss
+      useEffect(() => {
+        if (toastMessage) {
+          const timer = setTimeout(() => setToastMessage(null), 3000);
+          return () => clearTimeout(timer);
+        }
+      }, [toastMessage]);
+
+      const triggerToast = (msg) => {
+        setToastMessage(msg);
+      };
+
+      // Save routine to Active Cache & track changes
+      const updateRoutine = (newRoutine) => {
+        setCurrentRoutine(newRoutine);
+        localStorage.setItem('stretching_routine_active', JSON.stringify(newRoutine));
+        setIsUnsaved(true);
+      };
+
+      // Toggle Collapsed status of any Superset
+      const toggleCollapse = (ssId) => {
+        setCollapsedSupersets((prev) => {
+          const updated = { ...prev, [ssId]: !prev[ssId] };
+          localStorage.setItem('stretching_collapsed_supersets', JSON.stringify(updated));
+          return updated;
+        });
+      };
+
+      // Calculate Total Duration for any Superset with dynamic side changes accounted for
+      const computeSupersetDuration = (superset) => {
+        let total = superset.setupTimer || 0;
+        superset.sets.forEach((set) => {
+          if (set.bothSides) {
+            // Alternates left & right: we do a setup and a hold repetitions * 2 times
+            total += (set.setupTimer || 0) * 2 * (set.repetitions || 1);
+            total += (set.holdTimer || 0) * 2 * (set.repetitions || 1);
+          } else {
+            // Single side: setup once, then hold repetitions times
+            total += (set.setupTimer || 0);
+            total += (set.holdTimer || 0) * (set.repetitions || 1);
+          }
+        });
+        return total;
+      };
+
+      // Format seconds to human readable (e.g. 2m 15s)
+      const formatDuration = (secs) => {
+        const minutes = Math.floor(secs / 60);
+        const remainingSecs = secs % 60;
+        if (minutes === 0) return `${remainingSecs}s`;
+        return `${minutes}m ${remainingSecs}s`;
+      };
+
+      // Trigger Saving Operation
+      const handleSaveClick = () => {
+        unlockAudio();
+        const exists = library.some(item => item.name.toLowerCase() === currentRoutine.name.toLowerCase());
+        if (exists) {
+          overwriteActiveConfig();
+        } else {
+          setNamingModalName(currentRoutine.name || `Routine ${library.length + 1}`);
+          setShowNamingModal(true);
+        }
+      };
+
+      // Overwrite current profile
+      const overwriteActiveConfig = () => {
+        const updatedLibrary = library.map(item => {
+          if (item.name === currentRoutine.name) {
+            return { name: item.name, routine: currentRoutine };
+          }
+          return item;
+        });
+        setLibrary(updatedLibrary);
+        localStorage.setItem('stretching_routine_library', JSON.stringify(updatedLibrary));
+        setIsUnsaved(false);
+        triggerToast("💾 Configuration updated!");
+      };
+
+      // Save config as a new item from naming modal
+      const saveNewConfiguration = () => {
+        const trimName = namingModalName.trim();
+        if (!trimName) {
+          triggerToast("⚠️ Enter a configuration name first!");
+          return;
+        }
+
+        const conflict = library.find(item => item.name.toLowerCase() === trimName.toLowerCase());
+        if (conflict) {
+          triggerToast("⚠️ Name already exists. Choose a unique name.");
+          return;
+        }
+
+        const updatedRoutine = { ...currentRoutine, name: trimName };
+        const updatedLibrary = [...library, { name: trimName, routine: updatedRoutine }];
+        setLibrary(updatedLibrary);
+        localStorage.setItem('stretching_routine_library', JSON.stringify(updatedLibrary));
+        setCurrentRoutine(updatedRoutine);
+        localStorage.setItem('stretching_routine_active', JSON.stringify(updatedRoutine));
+
+        setIsUnsaved(false);
+        setShowNamingModal(false);
+        triggerToast(`🎉 "${trimName}" saved successfully!`);
+      };
+
+      const loadConfiguration = (conf) => {
+        unlockAudio();
+        setCurrentRoutine(JSON.parse(JSON.stringify(conf.routine)));
+        localStorage.setItem('stretching_routine_active', JSON.stringify(conf.routine));
+        setIsUnsaved(false);
+        setShowLibraryModal(false);
+        triggerToast(`📂 Loaded: ${conf.name}`);
+      };
+
+      const deleteConfiguration = (name, e) => {
+        e.stopPropagation();
+        const updated = library.filter(item => item.name !== name);
+        setLibrary(updated);
+        localStorage.setItem('stretching_routine_library', JSON.stringify(updated));
+        
+        if (currentRoutine.name === name) {
+          setIsUnsaved(true);
+        }
+        triggerToast("🗑️ Configuration deleted.");
+      };
+
+      // Build active steps array for playback
+      // Guarantees all sets (Left Side, then Right Side) of an exercise are finished before the next exercise.
+      const compiledSteps = useMemo(() => {
+        if (activeSupersetIndex === null) return [];
+        const superset = currentRoutine.supersets[activeSupersetIndex];
+        if (!superset) return [];
+
+        const steps = [];
+
+        // 1. Superset Preparation / Setup
+        if (superset.setupTimer > 0) {
+          steps.push({
+            type: "superset_setup",
+            title: "Prepare Sequence",
+            subtitle: superset.name || "Warmup Phase",
+            duration: superset.setupTimer,
+            color: "from-amber-400 to-orange-500",
+            textColor: "text-amber-800",
+            side: null
+          });
+        }
+
+        // 2. Loop through exercises (sets in data structure)
+        superset.sets.forEach((set, setIndex) => {
+          if (set.bothSides) {
+            // Alternating repetitions: Rep 1 Left, Rep 1 Right, Rep 2 Left, Rep 2 Right...
+            for (let rep = 1; rep <= set.repetitions; rep++) {
+              
+              // --- LEFT SIDE ---
+              if (set.setupTimer > 0) {
+                steps.push({
+                  type: "set_setup",
+                  title: "Get Ready: Left Side",
+                  subtitle: set.showName ? set.name : `Exercise ${setIndex + 1}`,
+                  description: set.showDescription ? set.description : "",
+                  duration: set.setupTimer,
+                  color: "from-sky-400 to-blue-500",
+                  textColor: "text-blue-800",
+                  side: "Left Side",
+                  repLabel: `Repetition ${rep} of ${set.repetitions}`
+                });
+              }
+              steps.push({
+                type: "hold",
+                title: "Hold Stretch (Left Side)",
+                subtitle: set.showName ? set.name : `Exercise ${setIndex + 1}`,
+                description: set.showDescription ? set.description : "",
+                duration: set.holdTimer,
+                repLabel: `Repetition ${rep} of ${set.repetitions}`,
+                color: "from-emerald-400 to-teal-500",
+                textColor: "text-emerald-800",
+                side: "Left Side"
+              });
+
+              // --- RIGHT SIDE ---
+              if (set.setupTimer > 0) {
+                steps.push({
+                  type: "set_setup",
+                  title: "Get Ready: Right Side",
+                  subtitle: set.showName ? set.name : `Exercise ${setIndex + 1}`,
+                  description: set.showDescription ? set.description : "",
+                  duration: set.setupTimer,
+                  color: "from-sky-400 to-blue-500",
+                  textColor: "text-blue-800",
+                  side: "Right Side",
+                  repLabel: `Repetition ${rep} of ${set.repetitions}`
+                });
+              }
+              steps.push({
+                type: "hold",
+                title: "Hold Stretch (Right Side)",
+                subtitle: set.showName ? set.name : `Exercise ${setIndex + 1}`,
+                description: set.showDescription ? set.description : "",
+                duration: set.holdTimer,
+                repLabel: `Repetition ${rep} of ${set.repetitions}`,
+                color: "from-emerald-400 to-teal-500",
+                textColor: "text-emerald-800",
+                side: "Right Side"
+              });
+            }
+          } else {
+            // Single side: Setup once, then do all repetitions
+            if (set.setupTimer > 0) {
+              steps.push({
+                type: "set_setup",
+                title: "Get Ready",
+                subtitle: set.showName ? set.name : `Exercise ${setIndex + 1}`,
+                description: set.showDescription ? set.description : "",
+                duration: set.setupTimer,
+                color: "from-sky-400 to-blue-500",
+                textColor: "text-blue-800",
+                side: null,
+                repLabel: "Repetition 1"
+              });
+            }
+
+            for (let rep = 1; rep <= set.repetitions; rep++) {
+              steps.push({
+                type: "hold",
+                title: "Hold Stretch",
+                subtitle: set.showName ? set.name : `Exercise ${setIndex + 1}`,
+                description: set.showDescription ? set.description : "",
+                duration: set.holdTimer,
+                repLabel: `Repetition ${rep} of ${set.repetitions}`,
+                color: "from-emerald-400 to-teal-500",
+                textColor: "text-emerald-800",
+                side: null
+              });
+            }
+          }
+        });
+
+        return steps;
+      }, [currentRoutine, activeSupersetIndex]);
+
+      // Timer Effect Engine - Guaranteed to trigger chimes on every transition end
+      useEffect(() => {
+        let interval = null;
+        if (isPlaying && activeSupersetIndex !== null && compiledSteps.length > 0) {
+          interval = setInterval(() => {
+            setTimeLeft((prev) => {
+              if (prev <= 1) {
+                // Timer finished! Always play the chime
+                playChirp('chirp');
+
+                if (activeStepIndex < compiledSteps.length - 1) {
+                  const nextIndex = activeStepIndex + 1;
+                  setActiveStepIndex(nextIndex);
+                  return compiledSteps[nextIndex].duration;
+                } else {
+                  // Entire superset sequence completed
+                  setIsPlaying(false);
+                  setTimeout(() => {
+                    playChirp('victory');
+                  }, 200);
+                  triggerToast("🎉 Superset Completed!");
+                  releaseWakeLock();
+                  return 0;
+                }
+              }
+              // Warning clicks during the final countdown seconds of a step
+              if (prev <= 4) {
+                playChirp('tick');
+              }
+              return prev - 1;
+            });
+          }, 1000);
+        } else {
+          clearInterval(interval);
+        }
+        return () => clearInterval(interval);
+      }, [isPlaying, activeStepIndex, compiledSteps, activeSupersetIndex]);
+
+      const requestWakeLock = async () => {
+        try {
+          if ('wakeLock' in navigator) {
+            wakeLockRef.current = await navigator.wakeLock.request('screen');
+          }
+        } catch (err) {
+          console.warn("Wake lock request failed: ", err);
+        }
+      };
+
+      const releaseWakeLock = () => {
+        if (wakeLockRef.current !== null) {
+          wakeLockRef.current.release().then(() => {
+            wakeLockRef.current = null;
+          });
+        }
+      };
+
+      const startSupersetPlayback = (index) => {
+        unlockAudio();
+        setActiveSupersetIndex(index);
+        setActiveStepIndex(0);
+        const steps = compiledSteps;
+        const initialSuperset = currentRoutine.supersets[index];
+        const setupDur = initialSuperset.setupTimer > 0 ? initialSuperset.setupTimer : (initialSuperset.sets[0]?.setupTimer || 5);
+        setTimeLeft(setupDur);
+        setIsPlaying(true);
+        requestWakeLock();
+        playChirp('chirp');
+      };
+
+      const stopAndClosePlayback = () => {
+        unlockAudio();
+        setIsPlaying(false);
+        setActiveSupersetIndex(null);
+        setActiveStepIndex(0);
+        releaseWakeLock();
+      };
+
+      // Modify parameters
+      const changeSupersetWarmup = (ssIndex, amount) => {
+        const updated = { ...currentRoutine };
+        const val = Math.max(0, (updated.supersets[ssIndex].setupTimer || 0) + amount);
+        updated.supersets[ssIndex].setupTimer = val;
+        updateRoutine(updated);
+      };
+
+      const changeSetRepetitions = (ssIndex, setIndex, amount) => {
+        const updated = { ...currentRoutine };
+        const val = Math.max(1, (updated.supersets[ssIndex].sets[setIndex].repetitions || 1) + amount);
+        updated.supersets[ssIndex].sets[setIndex].repetitions = val;
+        updateRoutine(updated);
+      };
+
+      const changeSetSetup = (ssIndex, setIndex, amount) => {
+        const updated = { ...currentRoutine };
+        const val = Math.max(0, (updated.supersets[ssIndex].sets[setIndex].setupTimer || 0) + amount);
+        updated.supersets[ssIndex].sets[setIndex].setupTimer = val;
+        updateRoutine(updated);
+      };
+
+      const changeSetHold = (ssIndex, setIndex, amount) => {
+        const updated = { ...currentRoutine };
+        const val = Math.max(1, (updated.supersets[ssIndex].sets[setIndex].holdTimer || 1) + amount);
+        updated.supersets[ssIndex].sets[setIndex].holdTimer = val;
+        updateRoutine(updated);
+      };
+
+      const toggleBothSides = (ssIndex, setIndex) => {
+        const updated = { ...currentRoutine };
+        updated.supersets[ssIndex].sets[setIndex].bothSides = !updated.supersets[ssIndex].sets[setIndex].bothSides;
+        updateRoutine(updated);
+      };
+
+      const toggleSetDetail = (ssIndex, setIndex, type) => {
+        const updated = { ...currentRoutine };
+        if (type === 'name') {
+          updated.supersets[ssIndex].sets[setIndex].showName = !updated.supersets[ssIndex].sets[setIndex].showName;
+        } else if (type === 'description') {
+          updated.supersets[ssIndex].sets[setIndex].showDescription = !updated.supersets[ssIndex].sets[setIndex].showDescription;
+        }
+        updateRoutine(updated);
+      };
+
+      const updateSetText = (ssIndex, setIndex, type, value) => {
+        const updated = { ...currentRoutine };
+        if (type === 'name') {
+          updated.supersets[ssIndex].sets[setIndex].name = value;
+        } else if (type === 'description') {
+          updated.supersets[ssIndex].sets[setIndex].description = value;
+        }
+        updateRoutine(updated);
+      };
+
+      const updateSupersetName = (ssIndex, value) => {
+        const updated = { ...currentRoutine };
+        updated.supersets[ssIndex].name = value;
+        updateRoutine(updated);
+      };
+
+      const addSuperset = () => {
+        const updated = { ...currentRoutine };
+        const nextIndex = updated.supersets.length + 1;
+        updated.supersets.push(createNewSuperset(nextIndex));
+        updateRoutine(updated);
+        triggerToast("➕ Added new Superset");
+      };
+
+      const deleteSuperset = (ssIndex) => {
+        const updated = { ...currentRoutine };
+        updated.supersets.splice(ssIndex, 1);
+        updateRoutine(updated);
+        triggerToast("🗑️ Deleted Superset");
+      };
+
+      const addSetToSuperset = (ssIndex) => {
+        const updated = { ...currentRoutine };
+        const nextIdx = updated.supersets[ssIndex].sets.length + 1;
+        updated.supersets[ssIndex].sets.push(createNewSet(nextIdx));
+        updateRoutine(updated);
+        triggerToast("➕ Added exercise");
+      };
+
+      const deleteSetFromSuperset = (ssIndex, setIndex) => {
+        const updated = { ...currentRoutine };
+        updated.supersets[ssIndex].sets.splice(setIndex, 1);
+        updateRoutine(updated);
+        triggerToast("🗑️ Deleted exercise");
+      };
+
+      const moveSuperset = (index, direction) => {
+        const updated = { ...currentRoutine };
+        const targetIndex = index + direction;
+        if (targetIndex < 0 || targetIndex >= updated.supersets.length) return;
+        const temp = updated.supersets[index];
+        updated.supersets[index] = updated.supersets[targetIndex];
+        updated.supersets[targetIndex] = temp;
+        updateRoutine(updated);
+      };
+
+      const moveSet = (ssIndex, setIdx, direction) => {
+        const updated = { ...currentRoutine };
+        const targetIdx = setIdx + direction;
+        const setsArray = updated.supersets[ssIndex].sets;
+        if (targetIdx < 0 || targetIdx >= setsArray.length) return;
+        const temp = setsArray[setIdx];
+        setsArray[setIdx] = setsArray[targetIdx];
+        setsArray[targetIdx] = temp;
+        updateRoutine(updated);
+      };
+
+      const activeStep = compiledSteps[activeStepIndex];
+      const stepPercent = activeStep ? ((activeStep.duration - timeLeft) / activeStep.duration) * 100 : 0;
+      const totalSteps = compiledSteps.length;
+      const overallPercent = totalSteps > 0 ? ((activeStepIndex) / totalSteps) * 100 : 0;
+
+      return (
+        <div className="flex flex-col h-full bg-m3-background text-m3-onPrimaryContainer max-w-md mx-auto relative shadow-2xl overflow-hidden border-x border-slate-100">
+          
+          {/* M3 Highly Elevated Header */}
+          <header className="pt-8 pb-4 px-6 bg-m3-surface border-b border-m3-outline/10 flex justify-between items-center z-10 shrink-0 shadow-sm rounded-b-3xl">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-m3-primary flex items-center justify-center shadow-lg shadow-m3-primary/20">
+                <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+              <div>
+                <h1 className="text-xl font-extrabold tracking-tight text-m3-onPrimaryContainer">Stretch Companion</h1>
+                <p className="text-xs text-m3-primary font-bold">{currentRoutine.name}</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <button 
+                onClick={() => { unlockAudio(); setShowLibraryModal(true); }}
+                className="w-12 h-12 flex items-center justify-center rounded-2xl bg-m3-surfaceContainerHigh active-scale hover:bg-m3-primaryContainer transition"
+                title="Routine Library"
+              >
+                <svg className="w-6 h-6 text-m3-onPrimaryContainer" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+                </svg>
+              </button>
+              {isUnsaved && (
+                <button 
+                  onClick={handleSaveClick}
+                  className="px-5 h-12 flex items-center gap-1.5 rounded-2xl bg-m3-primary hover:bg-m3-primary/95 text-sm font-extrabold text-white active-scale transition shadow-lg shadow-m3-primary/20"
+                >
+                  Save
+                </button>
+              )}
+            </div>
+          </header>
+
+          {/* Interactive Lists - Elevated Surface Containers */}
+          <main className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-6 pb-28">
+            
+            {currentRoutine.supersets.map((ss, ssIndex) => {
+              const ssDuration = computeSupersetDuration(ss);
+              const isCollapsed = !!collapsedSupersets[ss.id];
+
+              return (
+                <div key={ss.id} className="bg-white rounded-3xl border border-m3-outline/10 overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">
+                  
+                  {/* Superset Header Container - ALWAYS Visible */}
+                  <div className="p-5 bg-m3-surface border-b border-m3-outline/15 flex flex-col gap-3">
+                    
+                    {/* First Row: Title Input and Card Controls */}
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex-1">
+                        <input
+                          type="text"
+                          value={ss.name}
+                          onChange={(e) => updateSupersetName(ssIndex, e.target.value)}
+                          placeholder="Superset Title"
+                          className="font-extrabold text-slate-800 bg-transparent border-b-2 border-transparent hover:border-m3-primary focus:border-m3-primary focus:outline-none w-full text-lg py-1 transition-all"
+                        />
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {/* Reorder Up */}
+                        <button 
+                          onClick={() => moveSuperset(ssIndex, -1)}
+                          disabled={ssIndex === 0}
+                          className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-m3-outline/10 disabled:opacity-30 text-slate-600 active-scale"
+                          title="Move Superset Up"
+                        >
+                          ▲
+                        </button>
+                        
+                        {/* Reorder Down */}
+                        <button 
+                          onClick={() => moveSuperset(ssIndex, 1)}
+                          disabled={ssIndex === currentRoutine.supersets.length - 1}
+                          className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-m3-outline/10 disabled:opacity-30 text-slate-600 active-scale"
+                          title="Move Superset Down"
+                        >
+                          ▼
+                        </button>
+
+                        {/* M3 Toggle Collapse Button */}
+                        <button 
+                          onClick={() => toggleCollapse(ss.id)}
+                          className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-m3-outline/10 text-m3-primary active-scale transition-colors hover:bg-m3-primaryContainer/35"
+                          title={isCollapsed ? "Expand Superset" : "Collapse Superset"}
+                        >
+                          {isCollapsed ? (
+                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                          ) : (
+                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
+                            </svg>
+                          )}
+                        </button>
+
+                        {/* Delete Superset */}
+                        <button 
+                          onClick={() => deleteSuperset(ssIndex)}
+                          className="w-10 h-10 flex items-center justify-center rounded-xl bg-m3-errorContainer hover:bg-red-200 text-m3-error active-scale border border-red-200/50"
+                          title="Delete Superset"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Second Row: Playback Trigger & Duration Stats (Always accessible!) */}
+                    <div className="flex items-center gap-3 mt-1">
+                      {/* Top-aligned Start Button (Min 48px height target) */}
+                      <button
+                        onClick={() => startSupersetPlayback(ssIndex)}
+                        className="flex-1 h-12 rounded-2xl bg-m3-primary hover:bg-m3-primary/95 text-white font-extrabold text-xs active-scale transition flex items-center justify-center gap-2 shadow-md shadow-m3-primary/15"
+                      >
+                        <svg className="w-4 h-4 text-white fill-current" viewBox="0 0 20 20">
+                          <path d="M4.5 3.5A.5.5 0 0 0 4 4v12a.5.5 0 0 0 .8.4l9-6a.5.5 0 0 0 0-.8l-9-6a.5.5 0 0 0-.3-.1z"/>
+                        </svg>
+                        <span>Start Superset</span>
+                      </button>
+
+                      {/* Estimated Duration Badge */}
+                      <div className="h-12 px-4.5 rounded-2xl bg-m3-primaryContainer/50 text-m3-primary font-bold text-xs flex items-center justify-center gap-1.5 shrink-0">
+                        <svg className="w-4 h-4 text-m3-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>{formatDuration(ssDuration)}</span>
+                      </div>
+                    </div>
+
+                  </div>
+
+                  {/* Body Content - Conditionally Rendered based on Saved Collapsed State */}
+                  {!isCollapsed && (
+                    <div className="animate-in fade-in duration-200">
+                      
+                      {/* Superset Warmup Setup */}
+                      <div className="p-5 border-b border-m3-outline/10 bg-m3-surfaceContainerHigh/40">
+                        <div className="flex items-center justify-between">
+                          <div className="flex flex-col">
+                            <span className="text-sm font-extrabold text-slate-800">Superset Warmup Setup</span>
+                            <span className="text-xs text-slate-500">Preparation/Transition time</span>
+                          </div>
+                          
+                          <div className="flex items-center gap-2">
+                            <button 
+                              onClick={() => changeSupersetWarmup(ssIndex, -5)}
+                              className="w-12 h-12 rounded-full bg-white border border-m3-outline/10 flex items-center justify-center text-sm font-extrabold active-scale text-slate-600 hover:bg-slate-50 shadow-sm"
+                            >
+                              -5
+                            </button>
+                            <span className="w-12 text-center text-base font-extrabold text-m3-primary">{ss.setupTimer}s</span>
+                            <button 
+                              onClick={() => changeSupersetWarmup(ssIndex, 5)}
+                              className="w-12 h-12 rounded-full bg-white border border-m3-outline/10 flex items-center justify-center text-sm font-extrabold active-scale text-slate-600 hover:bg-slate-50 shadow-sm"
+                            >
+                              +5
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Exercise sets inner card lists */}
+                      <div className="p-5 space-y-4">
+                        {ss.sets.map((set, setIdx) => (
+                          <div key={set.id} className="p-5 bg-m3-surfaceContainer/50 rounded-3xl border border-m3-outline/5 relative space-y-4">
+                            
+                            {/* Custom / Form controls */}
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex-1 space-y-2">
+                                
+                                {/* Optionals Toggle Toggles (Material Style Switches) */}
+                                <div className="flex flex-wrap gap-2.5">
+                                  {/* Custom Name switch */}
+                                  <button
+                                    onClick={() => toggleSetDetail(ssIndex, setIdx, 'name')}
+                                    className={`h-11 px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 border ${set.showName ? 'bg-m3-primaryContainer border-m3-primary/30 text-m3-onPrimaryContainer' : 'bg-white border-m3-outline/15 text-slate-500'}`}
+                                  >
+                                    <span className={`w-2 h-2 rounded-full ${set.showName ? 'bg-m3-primary' : 'bg-slate-400'}`}></span>
+                                    {set.showName ? "✓ Custom Name" : "+ Name"}
+                                  </button>
+
+                                  {/* Custom Description Switch */}
+                                  <button
+                                    onClick={() => toggleSetDetail(ssIndex, setIdx, 'description')}
+                                    className={`h-11 px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 border ${set.showDescription ? 'bg-m3-primaryContainer border-m3-primary/30 text-m3-onPrimaryContainer' : 'bg-white border-m3-outline/15 text-slate-500'}`}
+                                  >
+                                    <span className={`w-2 h-2 rounded-full ${set.showDescription ? 'bg-m3-primary' : 'bg-slate-400'}`}></span>
+                                    {set.showDescription ? "✓ Description" : "+ Desc"}
+                                  </button>
+                                </div>
+
+                                {/* Editing bounds */}
+                                {set.showName ? (
+                                  <input
+                                    type="text"
+                                    value={set.name}
+                                    onChange={(e) => updateSetText(ssIndex, setIdx, 'name', e.target.value)}
+                                    placeholder="E.g., Exercise 1"
+                                    className="font-bold text-sm text-slate-800 bg-white border border-m3-outline/15 focus:border-m3-primary rounded-xl px-3.5 py-2 w-full focus:outline-none transition-all"
+                                  />
+                                ) : (
+                                  <div className="text-sm font-extrabold text-slate-500 px-1">Exercise {setIdx + 1}</div>
+                                )}
+
+                                {set.showDescription && (
+                                  <textarea
+                                    value={set.description}
+                                    onChange={(e) => updateSetText(ssIndex, setIdx, 'description', e.target.value)}
+                                    placeholder="Instructions or notes..."
+                                    className="text-xs text-slate-600 bg-white border border-m3-outline/15 focus:border-m3-primary focus:outline-none w-full p-3 rounded-2xl h-16 resize-none transition-all"
+                                  />
+                                )}
+                              </div>
+
+                              {/* Exercise Card Actions */}
+                              <div className="flex items-center gap-1.5">
+                                <button 
+                                  onClick={() => moveSet(ssIndex, setIdx, -1)}
+                                  disabled={setIdx === 0}
+                                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-m3-outline/10 disabled:opacity-30 text-xs text-slate-600 active-scale"
+                                >
+                                  ▲
+                                </button>
+                                <button 
+                                  onClick={() => moveSet(ssIndex, setIdx, 1)}
+                                  disabled={setIdx === ss.sets.length - 1}
+                                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-m3-outline/10 disabled:opacity-30 text-xs text-slate-600 active-scale"
+                                >
+                                  ▼
+                                </button>
+                                <button 
+                                  onClick={() => deleteSetFromSuperset(ssIndex, setIdx)}
+                                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-m3-errorContainer text-m3-error text-xs border border-red-100"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Adjustments details - Highly visual M3 segments */}
+                            <div className="grid grid-cols-2 gap-3.5 text-xs">
+                              
+                              {/* Setup / Get Ready */}
+                              <div className="bg-white p-3.5 rounded-2xl border border-m3-outline/5 shadow-sm space-y-2">
+                                <span className="text-slate-400 font-extrabold uppercase tracking-widest text-[9px] block">Get Ready</span>
+                                <div className="flex items-center justify-between">
+                                  <button 
+                                    onClick={() => changeSetSetup(ssIndex, setIdx, -1)}
+                                    className="w-10 h-10 rounded-full bg-m3-surfaceContainer flex items-center justify-center text-slate-700 font-extrabold text-sm active-scale"
+                                  >
+                                    -
+                                  </button>
+                                  <span className="font-extrabold text-base text-slate-800">{set.setupTimer}s</span>
+                                  <button 
+                                    onClick={() => changeSetSetup(ssIndex, setIdx, 1)}
+                                    className="w-10 h-10 rounded-full bg-m3-surfaceContainer flex items-center justify-center text-slate-700 font-extrabold text-sm active-scale"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Hold Timer */}
+                              <div className="bg-white p-3.5 rounded-2xl border border-m3-outline/5 shadow-sm space-y-2">
+                                <span className="text-slate-400 font-extrabold uppercase tracking-widest text-[9px] block">Hold Stretch</span>
+                                <div className="flex items-center justify-between">
+                                  <button 
+                                    onClick={() => changeSetHold(ssIndex, setIdx, -5)}
+                                    className="w-10 h-10 rounded-full bg-m3-surfaceContainer flex items-center justify-center text-slate-700 font-extrabold text-sm active-scale"
+                                  >
+                                    -
+                                  </button>
+                                  <span className="font-extrabold text-base text-m3-primary">{set.holdTimer}s</span>
+                                  <button 
+                                    onClick={() => changeSetHold(ssIndex, setIdx, 5)}
+                                    className="w-10 h-10 rounded-full bg-m3-surfaceContainer flex items-center justify-center text-slate-700 font-extrabold text-sm active-scale"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Repetitions */}
+                              <div className="bg-white p-3.5 rounded-2xl border border-m3-outline/5 shadow-sm space-y-2">
+                                <span className="text-slate-400 font-extrabold uppercase tracking-widest text-[9px] block">Repetitions</span>
+                                <div className="flex items-center justify-between">
+                                  <button 
+                                    onClick={() => changeSetRepetitions(ssIndex, setIdx, -1)}
+                                    className="w-10 h-10 rounded-full bg-m3-surfaceContainer flex items-center justify-center text-slate-700 font-extrabold text-sm active-scale"
+                                  >
+                                    -
+                                  </button>
+                                  <span className="font-extrabold text-base text-slate-800">{set.repetitions}x</span>
+                                  <button 
+                                    onClick={() => changeSetRepetitions(ssIndex, setIdx, 1)}
+                                    className="w-10 h-10 rounded-full bg-m3-surfaceContainer flex items-center justify-center text-slate-700 font-extrabold text-sm active-scale"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Both Sides Switch (M3 Toggle Switch look) */}
+                              <div className="bg-white p-3.5 rounded-2xl border border-m3-outline/5 shadow-sm flex flex-col justify-between gap-1.5">
+                                <span className="text-slate-400 font-extrabold uppercase tracking-widest text-[9px] block">Both Sides</span>
+                                <div className="flex items-center justify-between">
+                                  <span className={`font-extrabold ${set.bothSides ? 'text-m3-primary' : 'text-slate-400'}`}>
+                                    {set.bothSides ? "2x (L/R)" : "Off"}
+                                  </span>
+                                  
+                                  <button
+                                    onClick={() => toggleBothSides(ssIndex, setIdx)}
+                                    className={`switch-track relative flex items-center px-1 border transition-all ${set.bothSides ? 'bg-m3-primary border-transparent' : 'bg-slate-200 border-m3-outline/20'}`}
+                                  >
+                                    <div className={`switch-thumb shadow-sm bg-white transform ${set.bothSides ? 'translate-x-5' : 'translate-x-0'}`}></div>
+                                  </button>
+                                </div>
+                              </div>
+
+                            </div>
+
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Superset Footer Actions - Contains Clean Full-width Add Stretch Button */}
+                      <div className="p-5 bg-m3-surface/60 border-t border-m3-outline/10">
+                        <button
+                          onClick={() => addSetToSuperset(ssIndex)}
+                          className="w-full py-4 px-4 rounded-2xl bg-m3-surfaceContainerHigh hover:bg-m3-primaryContainer text-m3-onPrimaryContainer font-bold text-xs active-scale transition flex items-center justify-center gap-1.5"
+                        >
+                          <span>＋ Add Stretch Set</span>
+                        </button>
+                      </div>
+
+                    </div>
+                  )}
+
+                </div>
+              );
+            })}
+
+            {/* Global Adding Actions */}
+            <button
+              onClick={addSuperset}
+              className="w-full py-5 rounded-3xl bg-white border-2 border-dashed border-m3-primary/20 hover:border-m3-primary text-m3-primary hover:bg-m3-primaryContainer/30 font-extrabold text-sm active-scale transition-all flex items-center justify-center gap-2"
+            >
+              <span>＋ Create New Superset Sequence</span>
+            </button>
+
+            {/* Information Desk */}
+            <div className="bg-m3-surfaceContainerHigh/40 p-5 rounded-3xl border border-m3-outline/5 text-xs text-slate-500 space-y-3 shadow-inner">
+              <div className="flex justify-between items-center">
+                <span className="font-extrabold text-m3-onPrimaryContainer">Speaker Calibration</span>
+                <button 
+                  onClick={() => playChirp('chirp')}
+                  className="px-4 py-2 rounded-full bg-white hover:bg-m3-surfaceContainerHigh active-scale text-m3-primary font-extrabold uppercase tracking-wider text-[10px] border border-m3-outline/10 shadow-sm"
+                >
+                  🔊 Audio Check
+                </button>
+              </div>
+              <p className="leading-relaxed">This application complies entirely with local storage requirements. It prevents system sleep states automatically when starting dynamic sequences.</p>
+            </div>
+          </main>
+
+          {/* Active Workout Session Mode overlay */}
+          {activeSupersetIndex !== null && compiledSteps.length > 0 && (
+            <div className="absolute inset-0 bg-white z-50 flex flex-col justify-between p-6 overflow-hidden animate-in fade-in duration-300">
+              
+              {/* Header bar */}
+              <div className="flex justify-between items-center pt-10">
+                <div className="space-y-1">
+                  <span className="text-xs bg-m3-primaryContainer text-m3-onPrimaryContainer px-4 py-1.5 rounded-full font-extrabold uppercase tracking-wider">
+                    {currentRoutine.supersets[activeSupersetIndex]?.name || "Active Superset"}
+                  </span>
+                  <h2 className="text-xs font-bold text-slate-400 pl-1 mt-2">
+                    Step {activeStepIndex + 1} of {compiledSteps.length}
+                  </h2>
+                </div>
+                <button 
+                  onClick={stopAndClosePlayback}
+                  className="w-12 h-12 rounded-full bg-m3-surfaceContainer hover:bg-m3-surfaceContainerHigh flex items-center justify-center text-slate-500 active-scale"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Central Circle Dashboard */}
+              <div className="flex flex-col items-center justify-center my-6 relative flex-1">
+                
+                <div className="relative w-80 h-80 flex items-center justify-center">
+                  
+                  {/* Outer Pulsing Aura */}
+                  <div className={`absolute inset-0 rounded-full bg-gradient-to-tr ${activeStep?.color || 'from-m3-primary to-m3-primary'} opacity-5 blur-2xl animate-pulse`}></div>
+                  
+                  {/* Circular Progress Path */}
+                  <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                    <circle 
+                      cx="50" 
+                      cy="50" 
+                      r="42" 
+                      className="stroke-m3-surface fill-none" 
+                      strokeWidth="5"
+                    />
+                    <circle 
+                      cx="50" 
+                      cy="50" 
+                      r="42" 
+                      className={`stroke-m3-primary fill-none transition-all duration-1000 ease-linear`} 
+                      strokeWidth="5"
+                      strokeDasharray="263.89"
+                      strokeDashoffset={263.89 - (263.89 * stepPercent) / 100}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+
+                  {/* Real-time Numeric Output block */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-8">
+                    <span className="text-8xl font-extrabold tracking-tight tabular-nums text-slate-900 leading-none">
+                      {timeLeft}
+                    </span>
+                    <span className={`text-[11px] font-extrabold uppercase tracking-widest mt-2 px-3 py-1 rounded-full ${activeStep?.textColor || 'text-m3-primary'} bg-slate-50 border border-slate-100`}>
+                      {activeStep?.title}
+                    </span>
+                    {activeStep?.repLabel && (
+                      <span className="text-xs text-slate-500 font-extrabold mt-1.5">
+                        {activeStep.repLabel}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Left/Right Dynamic Assist Badges */}
+                {activeStep?.side && (
+                  <div className="flex justify-center mt-3 animate-bounce">
+                    <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-m3-secondaryContainer text-m3-onSecondaryContainer shadow-sm">
+                      {activeStep.side === "Left Side" ? (
+                        <>
+                          <svg className="w-4 h-4 text-m3-primary animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                          </svg>
+                          <span>← LEFT SIDE FOCUS</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>RIGHT SIDE FOCUS →</span>
+                          <svg className="w-4 h-4 text-m3-primary animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                          </svg>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                )}
+
+                {/* Subtitles and instructions */}
+                <div className="text-center mt-8 max-w-xs space-y-2 px-4">
+                  <h3 className="text-lg font-extrabold text-slate-800">{activeStep?.subtitle}</h3>
+                  {activeStep?.description && (
+                    <p className="text-xs text-slate-500 leading-relaxed max-h-20 overflow-y-auto custom-scrollbar bg-m3-surfaceContainer/50 p-3.5 rounded-2xl border border-m3-outline/5 shadow-inner">
+                      {activeStep.description}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Dynamic Bottom Controls Panel */}
+              <div className="space-y-6 pb-8">
+                
+                {/* Horizontal Progress Overview */}
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-[11px] text-slate-400 font-extrabold px-1">
+                    <span>TIMELINE COMPLETION</span>
+                    <span>{Math.round(overallPercent)}%</span>
+                  </div>
+                  <div className="h-3 w-full bg-m3-surface rounded-full overflow-hidden flex">
+                    <div 
+                      className="h-full bg-m3-primary transition-all duration-300 rounded-full"
+                      style={{ width: `${overallPercent}%` }}
+                    ></div>
+                  </div>
+                </div>
+
+                {/* Main Action Controllers */}
+                <div className="flex items-center justify-between gap-4">
+                  
+                  {/* Prev Button */}
+                  <button 
+                    onClick={() => {
+                      if (activeStepIndex > 0) {
+                        const prev = activeStepIndex - 1;
+                        setActiveStepIndex(prev);
+                        setTimeLeft(compiledSteps[prev].duration);
+                        playChirp('chirp');
+                      }
+                    }}
+                    disabled={activeStepIndex === 0}
+                    className="w-16 h-16 rounded-2xl bg-m3-surface border border-m3-outline/10 text-m3-onPrimaryContainer disabled:opacity-30 active-scale flex items-center justify-center transition"
+                  >
+                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+
+                  {/* Primary Play / Pause trigger */}
+                  <button 
+                    onClick={() => {
+                      setIsPlaying(!isPlaying);
+                      if (!isPlaying) requestWakeLock();
+                      else releaseWakeLock();
+                    }}
+                    className={`flex-1 h-18 rounded-3xl flex items-center justify-center gap-2.5 font-extrabold text-base transition-all active-scale ${isPlaying ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-lg shadow-amber-100' : 'bg-m3-primary hover:bg-m3-primary/95 text-white shadow-lg shadow-m3-primary/20'}`}
+                  >
+                    {isPlaying ? (
+                      <>
+                        <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
+                        <span>Pause Session</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
+                        </svg>
+                        <span>Resume Session</span>
+                      </>
+                    )}
+                  </button>
+
+                  {/* Skip Button */}
+                  <button 
+                    onClick={() => {
+                      if (activeStepIndex < compiledSteps.length - 1) {
+                        const next = activeStepIndex + 1;
+                        setActiveStepIndex(next);
+                        setTimeLeft(compiledSteps[next].duration);
+                        playChirp('chirp');
+                      } else {
+                        setIsPlaying(false);
+                        playChirp('victory');
+                        triggerToast("🎉 Superset Completed!");
+                        releaseWakeLock();
+                      }
+                    }}
+                    className="w-16 h-16 rounded-2xl bg-m3-surface border border-m3-outline/10 text-m3-onPrimaryContainer active-scale flex items-center justify-center transition"
+                  >
+                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+
+                </div>
+
+                {/* Inline step selection timeline navigation cards */}
+                <div className="space-y-1.5">
+                  <div className="text-[10px] text-slate-400 font-extrabold uppercase tracking-widest px-1">Interactive Steps Sequence</div>
+                  <div className="flex gap-2 overflow-x-auto py-1.5 custom-scrollbar">
+                    {compiledSteps.map((step, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => {
+                          setActiveStepIndex(idx);
+                          setTimeLeft(step.duration);
+                          playChirp('chirp');
+                        }}
+                        className={`px-4 py-3 rounded-2xl text-xs font-extrabold shrink-0 transition-all ${idx === activeStepIndex ? 'bg-m3-primary text-white shadow-sm' : idx < activeStepIndex ? 'bg-m3-surfaceContainer text-slate-400 border border-slate-100' : 'bg-slate-50 border border-slate-200/60 text-slate-700'}`}
+                      >
+                        {idx + 1}. {step.subtitle} ({step.duration}s)
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          )}
+
+          {/* Library Modal Drawer */}
+          {showLibraryModal && (
+            <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-end justify-center">
+              <div className="w-full bg-white rounded-t-4xl max-h-[85vh] flex flex-col overflow-hidden border-t border-slate-200 animate-in slide-in-from-bottom duration-300">
+                
+                {/* Header */}
+                <div className="p-6 border-b border-m3-outline/10 flex justify-between items-center bg-white">
+                  <div>
+                    <h2 className="text-lg font-extrabold text-slate-900">Saved Configurations</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">Pick and load active stretching presets</p>
+                  </div>
+                  <button 
+                    onClick={() => setShowLibraryModal(false)}
+                    className="w-10 h-10 rounded-full bg-m3-surface hover:bg-m3-surfaceContainer flex items-center justify-center text-slate-500 active-scale"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* Items List */}
+                <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar bg-m3-background">
+                  {library.length === 0 ? (
+                    <div className="text-center py-10 space-y-2">
+                      <div className="text-3xl">📂</div>
+                      <div className="text-sm font-bold text-slate-400">Library is currently empty</div>
+                      <p className="text-xs text-slate-500 max-w-xs mx-auto">Click "Save" on the main home screen to start customising your routine configurations.</p>
+                    </div>
+                  ) : (
+                    library.map((item, idx) => {
+                      const isCurrent = item.name === currentRoutine.name;
+                      return (
+                        <div 
+                          key={idx}
+                          onClick={() => loadConfiguration(item)}
+                          className={`p-4.5 rounded-3xl border transition-all cursor-pointer active-scale flex items-center justify-between ${isCurrent ? 'bg-m3-primaryContainer/60 border-m3-primary/30 shadow-sm' : 'bg-white border-m3-outline/10 hover:border-slate-300'}`}
+                        >
+                          <div className="flex flex-col gap-1 pl-1">
+                            <span className="font-extrabold text-sm text-slate-800">{item.name}</span>
+                            <span className="text-[10px] font-bold text-m3-primary uppercase tracking-wider bg-m3-primaryContainer/30 px-2 py-0.5 rounded-full w-max">
+                              {item.routine.supersets.length} Superset{item.routine.supersets.length > 1 ? 's' : ''}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            {isCurrent && (
+                              <span className="text-[9px] bg-m3-primaryContainer text-m3-onPrimaryContainer px-2.5 py-1 rounded-full font-extrabold uppercase border border-m3-primary/10">Active</span>
+                            )}
+                            <button
+                              onClick={(e) => deleteConfiguration(item.name, e)}
+                              className="w-10 h-10 rounded-xl bg-m3-errorContainer hover:bg-red-200 text-m3-error flex items-center justify-center border border-red-100 animate-none"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="p-6 bg-white border-t border-slate-100 text-xs text-slate-400 text-center">
+                  Routines are securely synchronised to your local device sandbox.
+                </div>
+
+              </div>
+            </div>
+          )}
+
+          {/* First-Time Save Naming Modal */}
+          {showNamingModal && (
+            <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-6">
+              <div className="w-full bg-white rounded-3xl shadow-2xl border border-m3-outline/5 p-6 space-y-5 animate-in fade-in zoom-in duration-200">
+                <div className="text-center">
+                  <div className="w-14 h-14 rounded-2xl bg-m3-primaryContainer text-m3-onPrimaryContainer flex items-center justify-center mx-auto mb-4 shadow-sm">
+                    <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                    </svg>
+                  </div>
+                  <h3 className="text-lg font-extrabold text-slate-900">Name Stretching Routine</h3>
+                  <p className="text-xs text-slate-500 mt-1">Specify a unique routine profile to save in your local database list.</p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 pl-1 block">Routine Name</label>
+                  <input
+                    type="text"
+                    value={namingModalName}
+                    onChange={(e) => setNamingModalName(e.target.value)}
+                    placeholder="E.g., Routine 1"
+                    className="w-full px-4 py-3 bg-m3-surface border border-m3-outline/10 rounded-2xl text-sm font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-m3-primary focus:bg-white transition-all"
+                    autoFocus
+                  />
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    onClick={() => setShowNamingModal(false)}
+                    className="flex-1 py-3 px-4 rounded-2xl bg-m3-surfaceContainer hover:bg-m3-surfaceContainerHigh text-slate-700 font-extrabold text-xs active-scale transition text-center"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={saveNewConfiguration}
+                    className="flex-1 py-3 px-4 rounded-2xl bg-m3-primary hover:bg-m3-primary/95 text-white font-extrabold text-xs active-scale transition text-center shadow-lg shadow-m3-primary/20"
+                  >
+                    Save Preset
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Toast Notification HUD */}
+          {toastMessage && (
+            <div className="absolute top-24 left-1/2 -translate-x-1/2 bg-slate-900 text-slate-50 px-5 py-3 rounded-2xl shadow-2xl z-50 text-xs font-extrabold flex items-center gap-2 max-w-[85%] whitespace-nowrap animate-bounce">
+              <span>{toastMessage}</span>
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    // Mount Application
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+
+    // Service Worker Registration for true PWA Offline capabilities
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        const swContent = `
+          const CACHE_NAME = 'stretching-companion-v1';
+          const ASSETS = [
+            '/',
+            window.location.href,
+            'https://cdn.tailwindcss.com',
+            'https://unpkg.com/react@18/umd/react.production.min.js',
+            'https://unpkg.com/react-dom@18/umd/react-dom.production.min.js',
+            'https://unpkg.com/@babel/standalone/babel.min.js',
+            'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700;800&display=swap'
+          ];
+          self.addEventListener('install', (e) => {
+            e.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => {
+                return cache.addAll(ASSETS);
+              }).then(() => self.skipWaiting())
+            );
+          });
+          self.addEventListener('activate', (e) => {
+            e.waitUntil(
+              caches.keys().then((keys) => {
+                return Promise.all(
+                  keys.map((key) => {
+                    if (key !== CACHE_NAME) {
+                      return caches.delete(key);
+                    }
+                  })
+                );
+              }).then(() => self.clients.claim())
+            );
+          });
+          self.addEventListener('fetch', (e) => {
+            e.respondWith(
+              caches.match(e.request).then((cachedResponse) => {
+                if (cachedResponse) {
+                  return cachedResponse;
+                }
+                return fetch(e.request).then((networkResponse) => {
+                  if (networkResponse.status === 200 && e.request.method === 'GET') {
+                    const cacheCopy = networkResponse.clone();
+                    caches.open(CACHE_NAME).then((cache) => {
+                      cache.put(e.request, cacheCopy);
+                    });
+                  }
+                  return networkResponse;
+                });
+              })
+            );
+          });
+        `;
+        const blob = new Blob([swContent], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).catch(err => {
+          console.warn('Offline PWA Service Worker registration failed: ', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
