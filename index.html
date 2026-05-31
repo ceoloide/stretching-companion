@@ -47,10 +47,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Inline PWA Manifest -->
-  <link rel="manifest" href='data:application/json,{"name":"Stretching Companion","short_name":"StretchComp","start_url":".","display":"standalone","background_color":"#fcf8ff","theme_color":"#6750A4","orientation":"portrait","icons":[{"src":"data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22><rect width=%22512%22 height=%22512%22 rx=%22120%22 fill=%22%236750A4%22/><path d=%22M256 110a45 45 0 1 1 0-90 45 45 0 0 1 0 90zm-45 350v40c0 20 30 20 30 0v-40h30v40c0 20 30 20 30 0v-40a30 30 0 0 0-30-30h-30a30 30 0 0 0-30 30zm90-220c15-20 45-20 60 0s5 50-20 70l-35 25v50c0 20-30 20-30 0v-70c0-10 5-20 15-25l30-20c10-8 10-25 0-33s-25-5-33 10l-30 50c-12 20-40 25-55 10l-30-25v80c0 20-30 20-30 0v-105c0-15 10-28 25-33l60-25c25-10 55-2 68 22l15 30z%22 fill=%22%23ffffff%22/></svg>","sizes":"512x512","type":"image/svg+xml"}]}' />
+  <!-- PWA Manifest & Meta Tags -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#6750A4">
 
   <style>
     body {
@@ -1455,61 +1459,13 @@
     // Service Worker Registration for true PWA Offline capabilities
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        const swContent = `
-          const CACHE_NAME = 'stretching-companion-v1';
-          const ASSETS = [
-            '/',
-            window.location.href,
-            'https://cdn.tailwindcss.com',
-            'https://unpkg.com/react@18/umd/react.production.min.js',
-            'https://unpkg.com/react-dom@18/umd/react-dom.production.min.js',
-            'https://unpkg.com/@babel/standalone/babel.min.js',
-            'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700;800&display=swap'
-          ];
-          self.addEventListener('install', (e) => {
-            e.waitUntil(
-              caches.open(CACHE_NAME).then((cache) => {
-                return cache.addAll(ASSETS);
-              }).then(() => self.skipWaiting())
-            );
+        navigator.serviceWorker.register('sw.js')
+          .then((reg) => {
+            console.log('Offline PWA Service Worker registered with scope:', reg.scope);
+          })
+          .catch((err) => {
+            console.warn('Offline PWA Service Worker registration failed:', err);
           });
-          self.addEventListener('activate', (e) => {
-            e.waitUntil(
-              caches.keys().then((keys) => {
-                return Promise.all(
-                  keys.map((key) => {
-                    if (key !== CACHE_NAME) {
-                      return caches.delete(key);
-                    }
-                  })
-                );
-              }).then(() => self.clients.claim())
-            );
-          });
-          self.addEventListener('fetch', (e) => {
-            e.respondWith(
-              caches.match(e.request).then((cachedResponse) => {
-                if (cachedResponse) {
-                  return cachedResponse;
-                }
-                return fetch(e.request).then((networkResponse) => {
-                  if (networkResponse.status === 200 && e.request.method === 'GET') {
-                    const cacheCopy = networkResponse.clone();
-                    caches.open(CACHE_NAME).then((cache) => {
-                      cache.put(e.request, cacheCopy);
-                    });
-                  }
-                  return networkResponse;
-                });
-              })
-            );
-          });
-        `;
-        const blob = new Blob([swContent], { type: 'application/javascript' });
-        const swUrl = URL.createObjectURL(blob);
-        navigator.serviceWorker.register(swUrl).catch(err => {
-          console.warn('Offline PWA Service Worker registration failed: ', err);
-        });
       });
     }
   </script>
