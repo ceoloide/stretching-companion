@@ -1,0 +1,3 @@
+## 2024-06-01 - Missing Screen Reader Affordance on Custom Switches
+**Learning:** Custom UI switches built with `div` or `button` elements completely lack screen reader accessibility if they don't explicitly include `role="switch"` and `aria-checked` attributes. Also they usually lack keyboard focus styles since custom classes often override default browser focus styles.
+**Action:** Always add `role="switch"`, `aria-checked={state}`, an `aria-label`, and `focus-visible:ring-2 focus-visible:outline-none` classes to interactive custom switch elements to ensure they are fully usable by screen readers and keyboard navigators.

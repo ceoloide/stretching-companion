@@ -1133,7 +1133,10 @@
                                   
                                   <button
                                     onClick={() => toggleBothSides(ssIndex, setIdx)}
-                                    className={`switch-track relative flex items-center px-1 border transition-all ${set.bothSides ? 'bg-m3-primary border-transparent' : 'bg-slate-200 border-m3-outline/20'}`}
+                                    role="switch"
+                                    aria-checked={set.bothSides}
+                                    aria-label="Toggle Both Sides"
+                                    className={`switch-track relative flex items-center px-1 border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary focus-visible:ring-offset-1 ${set.bothSides ? 'bg-m3-primary border-transparent' : 'bg-slate-200 border-m3-outline/20'}`}
                                   >
                                     <div className={`switch-thumb shadow-sm bg-white transform ${set.bothSides ? 'translate-x-5' : 'translate-x-0'}`}></div>
                                   </button>
